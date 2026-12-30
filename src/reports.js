@@ -6,6 +6,13 @@ export function table(headings, rows) {
   return all.map((row) => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()).join('\n');
 }
 
+export function csv(headings, rows) {
+  const cell = (value) => (/[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : String(value));
+  return [headings, ...rows].map((row) => row.map(cell).join(',')).join('\n');
+}
+
+export const FORMATS = { table, csv };
+
 // Report name -> columns ([heading, field]) and a function taking the trusted
 // readings and returning one record per row. Every record has a `site`.
 export const REPORTS = {
@@ -31,11 +38,19 @@ export const REPORTS = {
   },
 };
 
-export function runReport(name, readings) {
+/**
+ * Run a report over the trusted readings and render it in `format` (a key of
+ * FORMATS). `site` keeps only that site's rows;
+ * reports always see every reading so file-wide facts (such as the latest
+ * month) don't change with the filter.
+ */
+export function runReport(name, readings, { site, format = 'table' } = {}) {
   const { columns, rows } = REPORTS[name];
-  return table(
+  return FORMATS[format](
     columns.map(([heading]) => heading),
-    rows(readings).map((row) => columns.map(([, field]) => row[field])),
+    rows(readings)
+      .filter((row) => site === undefined || row.site === site)
+      .map((row) => columns.map(([, field]) => row[field])),
   );
 }
 

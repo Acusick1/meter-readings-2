@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { parseCsv } from './parse.js';
 import { checkSequence, dropDuplicates } from './validate.js';
-import { REPORTS } from './reports.js';
+import { REPORTS, runReport } from './reports.js';
 
 const { values, positionals } = parseArgs({
   options: { report: { type: 'string', default: 'usage' } },
@@ -10,7 +10,7 @@ const { values, positionals } = parseArgs({
 });
 
 const [file] = positionals;
-const report = REPORTS[values.report];
+const report = REPORTS[values.report] && ((readings) => runReport(values.report, readings));
 
 if (!file || !report) {
   console.error(`usage: node src/cli.js <file.csv> [--report ${Object.keys(REPORTS).join('|')}]`);

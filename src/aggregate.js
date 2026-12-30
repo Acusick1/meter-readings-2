@@ -17,8 +17,22 @@ export function usageByMeter(readings) {
     .sort((a, b) => a.meter.localeCompare(b.meter));
 }
 
+/** `YYYY-MM` of a `YYYY-MM-DD` date. */
+export function monthOf(date) {
+  return date.slice(0, 7);
+}
+
 export function round(value) {
   return Math.round(value * 100) / 100;
+}
+
+/** Units used per site: the sum of its meters' usage, biggest first. */
+export function usageBySite(readings) {
+  const sites = new Map();
+  for (const u of usageByMeter(readings)) sites.set(u.site, (sites.get(u.site) ?? 0) + u.used);
+  return [...sites]
+    .map(([site, used]) => ({ site, used: round(used) }))
+    .sort((a, b) => b.used - a.used || a.site.localeCompare(b.site));
 }
 
 /**
@@ -29,14 +43,14 @@ export function round(value) {
 export function usageByMonth(readings) {
   const rows = [];
   for (const [meter, list] of byMeter(readings)) {
-    let before = null;
+    let previousMonthEnd = null;
     list.forEach((r, i) => {
-      const month = r.date.slice(0, 7);
+      const month = monthOf(r.date);
       const next = list[i + 1];
-      if (next && next.date.slice(0, 7) === month) return; // not the month's last
-      const start = before ?? list.find((x) => x.date.startsWith(month));
+      if (next && monthOf(next.date) === month) return; // not the month's last
+      const start = previousMonthEnd ?? list[0]; // no earlier month: the meter's first reading
       rows.push({ meter, site: r.site, month, used: round(r.reading - start.reading) });
-      before = r;
+      previousMonthEnd = r;
     });
   }
   return rows.sort((a, b) => a.meter.localeCompare(b.meter) || a.month.localeCompare(b.month));
@@ -44,10 +58,10 @@ export function usageByMonth(readings) {
 
 /** Meters with no reading in the latest month that has any reading at all. */
 export function missingLatestMonth(readings) {
-  const latest = readings.reduce((max, r) => (r.date > max ? r.date : max), '').slice(0, 7);
+  const latest = monthOf(readings.reduce((max, r) => (r.date > max ? r.date : max), ''));
   return [...byMeter(readings)]
     .map(([meter, list]) => ({ meter, site: list.at(-1).site, lastRead: list.at(-1).date }))
-    .filter((m) => !m.lastRead.startsWith(latest))
+    .filter((m) => monthOf(m.lastRead) !== latest)
     .sort((a, b) => a.meter.localeCompare(b.meter));
 }
 
@@ -56,7 +70,7 @@ export function missingLatestMonth(readings) {
  * daily use (total use over total days across all earlier intervals). Meters
  * with fewer than three readings have no earlier interval to compare with.
  */
-export function spikes(readings) {
+export function spikingMeters(readings) {
   return [...byMeter(readings)]
     .filter(([, list]) => list.length >= 3)
     .map(([meter, list]) => {
@@ -73,9 +87,9 @@ export function spikes(readings) {
     .sort((a, b) => a.meter.localeCompare(b.meter));
 }
 
-const DAY = 24 * 60 * 60 * 1000;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function perDay(from, to) {
-  const days = (Date.parse(to.date) - Date.parse(from.date)) / DAY;
+  const days = (Date.parse(to.date) - Date.parse(from.date)) / MS_PER_DAY;
   return (to.reading - from.reading) / days;
 }

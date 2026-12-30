@@ -1,4 +1,4 @@
-import { missingLatestMonth, round, spikes, usageByMeter, usageByMonth } from './aggregate.js';
+import { missingLatestMonth, spikingMeters, usageByMeter, usageByMonth, usageBySite } from './aggregate.js';
 
 export function table(headings, rows) {
   const all = [headings, ...rows].map((row) => row.map(String));
@@ -18,46 +18,37 @@ export const FORMATS = { table, csv };
 export const REPORTS = {
   usage: {
     columns: [['Meter', 'meter'], ['Site', 'site'], ['From', 'from'], ['To', 'to'], ['kWh', 'used']],
-    rows: usageByMeter,
+    records: usageByMeter,
   },
   sites: {
     columns: [['Site', 'site'], ['kWh', 'used']],
-    rows: usageBySite,
+    records: usageBySite,
   },
   monthly: {
     columns: [['Meter', 'meter'], ['Site', 'site'], ['Month', 'month'], ['kWh', 'used']],
-    rows: usageByMonth,
+    records: usageByMonth,
   },
   missing: {
     columns: [['Meter', 'meter'], ['Site', 'site'], ['Last read', 'lastRead']],
-    rows: missingLatestMonth,
+    records: missingLatestMonth,
   },
   spikes: {
     columns: [['Meter', 'meter'], ['Site', 'site'], ['Earlier kWh/day', 'earlier'], ['Latest kWh/day', 'latest']],
-    rows: spikes,
+    records: spikingMeters,
   },
 };
 
 /**
  * Run a report over the trusted readings and render it in `format` (a key of
- * FORMATS). `site` keeps only that site's rows;
- * reports always see every reading so file-wide facts (such as the latest
- * month) don't change with the filter.
+ * FORMATS). `site` keeps only that site's rows; reports always see every
+ * reading, so file-wide facts (such as the latest month) don't change with it.
  */
 export function runReport(name, readings, { site, format = 'table' } = {}) {
-  const { columns, rows } = REPORTS[name];
+  const { columns, records } = REPORTS[name];
   return FORMATS[format](
     columns.map(([heading]) => heading),
-    rows(readings)
+    records(readings)
       .filter((row) => site === undefined || row.site === site)
       .map((row) => columns.map(([, field]) => row[field])),
   );
-}
-
-function usageBySite(readings) {
-  const sites = new Map();
-  for (const u of usageByMeter(readings)) sites.set(u.site, (sites.get(u.site) ?? 0) + u.used);
-  return [...sites]
-    .map(([site, used]) => ({ site, used: round(used) }))
-    .sort((a, b) => b.used - a.used || a.site.localeCompare(b.site));
 }

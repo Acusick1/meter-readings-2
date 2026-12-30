@@ -2,18 +2,24 @@ import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { parseCsv } from './parse.js';
 import { checkSequence, dropDuplicates } from './validate.js';
-import { REPORTS, runReport } from './reports.js';
+import { FORMATS, REPORTS, runReport } from './reports.js';
 
 const { values, positionals } = parseArgs({
-  options: { report: { type: 'string', default: 'usage' } },
+  options: {
+    report: { type: 'string', default: 'usage' },
+    site: { type: 'string' },
+    format: { type: 'string', default: 'table' },
+  },
   allowPositionals: true,
 });
 
 const [file] = positionals;
-const report = REPORTS[values.report] && ((readings) => runReport(values.report, readings));
 
-if (!file || !report) {
-  console.error(`usage: node src/cli.js <file.csv> [--report ${Object.keys(REPORTS).join('|')}]`);
+if (!file || !Object.hasOwn(REPORTS, values.report) || !Object.hasOwn(FORMATS, values.format)) {
+  console.error(
+    `usage: node src/cli.js <file.csv> [--report ${Object.keys(REPORTS).join('|')}]` +
+      ` [--site <name>] [--format ${Object.keys(FORMATS).join('|')}]`,
+  );
   process.exit(2);
 }
 
@@ -30,5 +36,5 @@ for (const c of conflicts) {
   console.error(`${c.meter} ${c.date}: conflicting reading ${c.reading}`);
 }
 
-console.log(report(good));
+console.log(runReport(values.report, good, { site: values.site, format: values.format }));
 console.error(`${good.length} readings used, ${errors.length + flagged.length + conflicts.length} held back`);

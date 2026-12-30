@@ -50,3 +50,32 @@ export function missingLatestMonth(readings) {
     .filter((m) => !m.lastRead.startsWith(latest))
     .sort((a, b) => a.meter.localeCompare(b.meter));
 }
+
+/**
+ * Meters whose latest interval used more than twice their earlier average
+ * daily use (total use over total days across all earlier intervals). Meters
+ * with fewer than three readings have no earlier interval to compare with.
+ */
+export function spikes(readings) {
+  return [...byMeter(readings)]
+    .filter(([, list]) => list.length >= 3)
+    .map(([meter, list]) => {
+      const [first, previous, last] = [list[0], list.at(-2), list.at(-1)];
+      return {
+        meter,
+        site: last.site,
+        earlier: perDay(first, previous),
+        latest: perDay(previous, last),
+      };
+    })
+    .filter((m) => m.latest > 2 * m.earlier)
+    .map((m) => ({ ...m, earlier: round(m.earlier), latest: round(m.latest) }))
+    .sort((a, b) => a.meter.localeCompare(b.meter));
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function perDay(from, to) {
+  const days = (Date.parse(to.date) - Date.parse(from.date)) / DAY;
+  return (to.reading - from.reading) / days;
+}

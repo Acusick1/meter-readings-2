@@ -1,4 +1,4 @@
-import { missingLatestMonth, round, usageByMeter, usageByMonth } from './aggregate.js';
+import { missingLatestMonth, round, spikes, usageByMeter, usageByMonth } from './aggregate.js';
 
 export function table(headings, rows) {
   const all = [headings, ...rows].map((row) => row.map(String));
@@ -24,6 +24,10 @@ export const REPORTS = {
   missing: {
     columns: [['Meter', 'meter'], ['Site', 'site'], ['Last read', 'lastRead']],
     rows: missingLatestMonth,
+  },
+  spikes: {
+    columns: [['Meter', 'meter'], ['Site', 'site'], ['Earlier kWh/day', 'earlier'], ['Latest kWh/day', 'latest']],
+    rows: spikes,
   },
 };
 

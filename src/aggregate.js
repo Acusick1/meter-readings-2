@@ -20,3 +20,24 @@ export function usageByMeter(readings) {
 export function round(value) {
   return Math.round(value * 100) / 100;
 }
+
+/**
+ * Units used per meter per calendar month: the month's last reading minus the
+ * last reading before the month, or minus the month's first reading when the
+ * meter has nothing earlier. Months with no readings get no row.
+ */
+export function usageByMonth(readings) {
+  const rows = [];
+  for (const [meter, list] of byMeter(readings)) {
+    let before = null;
+    list.forEach((r, i) => {
+      const month = r.date.slice(0, 7);
+      const next = list[i + 1];
+      if (next && next.date.slice(0, 7) === month) return; // not the month's last
+      const start = before ?? list.find((x) => x.date.startsWith(month));
+      rows.push({ meter, site: r.site, month, used: round(r.reading - start.reading) });
+      before = r;
+    });
+  }
+  return rows.sort((a, b) => a.meter.localeCompare(b.meter) || a.month.localeCompare(b.month));
+}

@@ -1,4 +1,4 @@
-import { round, usageByMeter } from './aggregate.js';
+import { round, usageByMeter, usageByMonth } from './aggregate.js';
 
 export function table(headings, rows) {
   const all = [headings, ...rows].map((row) => row.map(String));
@@ -16,6 +16,10 @@ export const REPORTS = {
   sites: {
     columns: [['Site', 'site'], ['kWh', 'used']],
     rows: usageBySite,
+  },
+  monthly: {
+    columns: [['Meter', 'meter'], ['Site', 'site'], ['Month', 'month'], ['kWh', 'used']],
+    rows: usageByMonth,
   },
 };
 

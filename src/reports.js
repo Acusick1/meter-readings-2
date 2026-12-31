@@ -6,9 +6,14 @@ export function table(headings, rows) {
   return all.map((row) => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()).join('\n');
 }
 
-/** kWh as printed in every report: always one decimal place, such as 12.3 or 12.0. */
-export function kwh(value) {
-  return (Math.round(value * 10) / 10).toFixed(1);
+/**
+ * kWh as printed in every report: always one decimal place, such as 12.3 or
+ * 12.0. Halves round up. Readings have far fewer than 12 significant digits,
+ * so trimming to 12 first removes the float error a subtraction leaves (112.35
+ * - 100 is 12.349999...) without moving any real value.
+ */
+export function formatKwh(value) {
+  return (Math.round(Number(value.toPrecision(12)) * 10) / 10).toFixed(1);
 }
 
 // Report name -> function taking the trusted readings and returning text.
@@ -16,7 +21,7 @@ export const REPORTS = {
   usage(readings) {
     return table(
       ['Meter', 'Site', 'From', 'To', 'kWh'],
-      usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, kwh(u.used)]),
+      usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, formatKwh(u.used)]),
     );
   },
 };

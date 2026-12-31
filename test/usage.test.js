@@ -6,6 +6,7 @@ import { REPORTS } from '../src/reports.js';
 
 const r = (meter, date, reading) => ({ meter, site: 'Depot', date, reading });
 const readings = [r('M1', '2026-12-01', 150), r('M1', '2026-11-01', 100), r('M1', '2026-11-15', 90)];
+const kwhColumn = (rows) => REPORTS.usage(rows).split('\n').slice(1).map((line) => line.split(/\s+/).at(-1));
 
 test('flags a reading that goes backwards', () => {
   const { good, flagged } = checkSequence(readings);
@@ -23,8 +24,6 @@ test('usage report has a heading and a row per meter', () => {
   assert.match(lines[0], /^Meter\s+Site/);
 });
 
-const kwhColumn = (rows) => REPORTS.usage(rows).split('\n').slice(1).map((line) => line.split(/\s+/).at(-1));
-
 test('usage report prints kWh to one decimal place', () => {
   assert.deepEqual(
     kwhColumn([r('M1', '2026-11-01', 100), r('M1', '2026-12-01', 112.34), r('M2', '2026-11-01', 5), r('M2', '2026-12-01', 5.06)]),
@@ -39,4 +38,12 @@ test('usage report keeps the decimal on whole numbers', () => {
 test('usage report rounds the exact figure once, not an already rounded one', () => {
   // 12.249 is nearer 12.2; rounding it to 12.25 first would print 12.3.
   assert.deepEqual(kwhColumn([r('M1', '2026-11-01', 0), r('M1', '2026-12-01', 12.249)]), ['12.2']);
+});
+
+test('usage report rounds an exact half up, despite float error in the subtraction', () => {
+  // 112.35 - 100 is 12.349999... in floating point, and 1.15 - 1.1 is 0.0499999...
+  assert.deepEqual(
+    kwhColumn([r('M1', '2026-11-01', 100), r('M1', '2026-12-01', 112.35), r('M2', '2026-11-01', 1.1), r('M2', '2026-12-01', 1.15)]),
+    ['12.4', '0.1'],
+  );
 });

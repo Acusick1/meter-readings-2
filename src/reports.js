@@ -1,11 +1,11 @@
 import { usageByMeter } from './aggregate.js';
 
-/** Aligned text table. Columns named in `right` are right-aligned, heading included. */
-export function table(headings, rows, { right = [] } = {}) {
+/** Aligned text table. Columns named in `rightAlign` are right-aligned, heading included. */
+export function table(headings, rows, { rightAlign = [] } = {}) {
   const all = [headings, ...rows].map((row) => row.map(String));
   const widths = headings.map((_, i) => Math.max(...all.map((row) => row[i].length)));
-  const pad = headings.map((heading, i) => (right.includes(heading) ? (cell) => cell.padStart(widths[i]) : (cell) => cell.padEnd(widths[i])));
-  return all.map((row) => row.map((cell, i) => pad[i](cell)).join('  ').trimEnd()).join('\n');
+  const pads = headings.map((heading) => (rightAlign.includes(heading) ? 'padStart' : 'padEnd'));
+  return all.map((row) => row.map((cell, i) => cell[pads[i]](widths[i])).join('  ').trimEnd()).join('\n');
 }
 
 /**
@@ -14,7 +14,7 @@ export function table(headings, rows, { right = [] } = {}) {
  * so trimming to 12 first removes the float error a subtraction leaves (112.35
  * - 100 is 12.349999...) without moving any real value.
  */
-export function formatKwh(value) {
+function formatKwh(value) {
   return (Math.round(Number(value.toPrecision(12)) * 10) / 10).toFixed(1);
 }
 
@@ -24,7 +24,7 @@ export const REPORTS = {
     return table(
       ['Meter', 'Site', 'From', 'To', 'kWh'],
       usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, formatKwh(u.used)]),
-      { right: ['kWh'] },
+      { rightAlign: ['kWh'] },
     );
   },
 };

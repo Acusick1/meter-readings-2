@@ -25,10 +25,11 @@ test('usage report has a heading and a row per meter', () => {
 });
 
 test('usage report prints kWh to one decimal place', () => {
-  assert.deepEqual(
-    kwhColumn([r('M1', '2026-11-01', 100), r('M1', '2026-12-01', 112.34), r('M2', '2026-11-01', 5), r('M2', '2026-12-01', 5.06)]),
-    ['12.3', '0.1'],
-  );
+  const rows = [
+    r('M1', '2026-11-01', 100), r('M1', '2026-12-01', 112.34),
+    r('M2', '2026-11-01', 5), r('M2', '2026-12-01', 5.06),
+  ];
+  assert.deepEqual(kwhColumn(rows), ['12.3', '0.1']);
 });
 
 test('usage report keeps the decimal on whole numbers', () => {
@@ -42,13 +43,19 @@ test('usage report rounds the exact figure once, not an already rounded one', ()
 
 test('usage report rounds an exact half up, despite float error in the subtraction', () => {
   // 112.35 - 100 is 12.349999... in floating point, and 1.15 - 1.1 is 0.0499999...
-  assert.deepEqual(
-    kwhColumn([r('M1', '2026-11-01', 100), r('M1', '2026-12-01', 112.35), r('M2', '2026-11-01', 1.1), r('M2', '2026-12-01', 1.15)]),
-    ['12.4', '0.1'],
-  );
+  const rows = [
+    r('M1', '2026-11-01', 100), r('M1', '2026-12-01', 112.35),
+    r('M2', '2026-11-01', 1.1), r('M2', '2026-12-01', 1.15),
+  ];
+  assert.deepEqual(kwhColumn(rows), ['12.4', '0.1']);
 });
 
 test('usage report right-aligns the kWh column, heading included', () => {
-  const lines = REPORTS.usage([r('M1', '2026-11-01', 0), r('M1', '2026-12-01', 1234.5), r('M2', '2026-11-01', 0), r('M2', '2026-12-01', 9.5)]).split('\n');
-  assert.deepEqual(lines.map((line) => line.slice(-6)), ['   kWh', '1234.5', '   9.5']);
+  const rows = [
+    r('M1', '2026-11-01', 0), r('M1', '2026-12-01', 1234.5),
+    r('M2', '2026-11-01', 0), r('M2', '2026-12-01', 9.5),
+  ];
+  // The last 6 characters of each line: the width of the widest figure, 1234.5.
+  const ends = REPORTS.usage(rows).split('\n').map((line) => line.slice(-6));
+  assert.deepEqual(ends, ['   kWh', '1234.5', '   9.5']);
 });

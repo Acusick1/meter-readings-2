@@ -44,3 +44,19 @@ test('every report handles a file with a single reading', () => {
     assert.equal(stderr, '1 readings used, 0 held back\n', report);
   }
 });
+
+test('the CLI refuses a --month that is not a real YYYY-MM month', () => {
+  for (const month of ['2026-13', '2026-00', '2026-1', 'November', '2026-11-01', '']) {
+    const { status, stdout, stderr } = run('--month', month);
+    assert.equal(status, 2, month);
+    assert.equal(stdout, '', month);
+    assert.equal(stderr, `--month must be a month like 2026-11, not "${month}"\n`, month);
+  }
+});
+
+test('the CLI limits the report to --month', () => {
+  const { status, stdout } = run('--report', 'usage', '--month', '2026-12', '--format', 'csv');
+  assert.equal(status, 0);
+  assert.equal(stdout, 'Meter,Site,From,To,kWh\nM1,Depot,2026-11-01,2026-12-01,30\nM2,Office,2026-11-01,2026-12-01,4\n');
+  assert.equal(run('--report', 'usage', '--month', '2026-11', '--format', 'csv').stdout, 'Meter,Site,From,To,kWh\nM1,Depot,2026-11-01,2026-11-01,0\nM2,Office,2026-11-01,2026-11-01,0\n');
+});

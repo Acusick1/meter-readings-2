@@ -43,11 +43,11 @@ export const REPORTS = {
  * FORMATS). `site` keeps only that site's rows; reports always see every
  * reading, so file-wide facts (such as the latest month) don't change with it.
  */
-export function runReport(name, readings, { site, format = 'table' } = {}) {
+export function runReport(name, readings, { site, month, format = 'table' } = {}) {
   const { columns, records } = REPORTS[name];
   return FORMATS[format](
     columns.map(([heading]) => heading),
-    records(readings)
+    records(readings, month)
       .filter((row) => site === undefined || row.site === site)
       .map((row) => columns.map(([, field]) => row[field])),
   );

@@ -8,6 +8,7 @@ much each meter used.
     node src/cli.js readings.csv
     node src/cli.js readings.csv --report sites
     node src/cli.js readings.csv --report missing --site Depot --format csv
+    node src/cli.js readings.csv --report sites --month 2026-11
 
 Reports, picked with `--report` (default `usage`):
 
@@ -27,6 +28,13 @@ Options that work with any report:
 
 - `--site <name>`: only rows for that site. Reports are still worked out from
   the whole file, so `missing` uses the file's latest month, not the site's.
+- `--month YYYY-MM`: only that month, such as `--month 2026-11`. `usage`,
+  `sites` and `monthly` give the month's kWh, worked out as in `monthly` (so
+  `usage`'s From date can be the last reading before the month). `missing`
+  lists meters not read in that month, and `spikes` looks at intervals ending
+  in it; both ignore readings after it. Meters with no reading in the month get
+  no row from `usage`, `monthly` or `spikes`. A month that isn't a real
+  `YYYY-MM` month is an error.
 - `--format csv`: CSV instead of the aligned table (`--format table`, the
   default).
 

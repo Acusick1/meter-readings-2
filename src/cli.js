@@ -9,6 +9,7 @@ const { values, positionals } = parseArgs({
     report: { type: 'string', default: 'usage' },
     site: { type: 'string' },
     format: { type: 'string', default: 'table' },
+    month: { type: 'string' },
   },
   allowPositionals: true,
 });
@@ -18,8 +19,13 @@ const [file] = positionals;
 if (!file || !Object.hasOwn(REPORTS, values.report) || !Object.hasOwn(FORMATS, values.format)) {
   console.error(
     `usage: node src/cli.js <file.csv> [--report ${Object.keys(REPORTS).join('|')}]` +
-      ` [--site <name>] [--format ${Object.keys(FORMATS).join('|')}]`,
+      ` [--site <name>] [--month YYYY-MM] [--format ${Object.keys(FORMATS).join('|')}]`,
   );
+  process.exit(2);
+}
+
+if (values.month !== undefined && !/^\d{4}-(0[1-9]|1[0-2])$/.test(values.month)) {
+  console.error(`--month must be a month like 2026-11, not "${values.month}"`);
   process.exit(2);
 }
 
@@ -36,5 +42,5 @@ for (const c of conflicts) {
   console.error(`${c.meter} ${c.date}: conflicting reading ${c.reading}`);
 }
 
-console.log(runReport(values.report, good, { site: values.site, format: values.format }));
+console.log(runReport(values.report, good, { site: values.site, month: values.month, format: values.format }));
 console.error(`${good.length} readings used, ${errors.length + flagged.length + conflicts.length} held back`);

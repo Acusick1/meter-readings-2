@@ -47,3 +47,8 @@ test('usage report rounds an exact half up, despite float error in the subtracti
     ['12.4', '0.1'],
   );
 });
+
+test('usage report right-aligns the kWh column, heading included', () => {
+  const lines = REPORTS.usage([r('M1', '2026-11-01', 0), r('M1', '2026-12-01', 1234.5), r('M2', '2026-11-01', 0), r('M2', '2026-12-01', 9.5)]).split('\n');
+  assert.deepEqual(lines.map((line) => line.slice(-6)), ['   kWh', '1234.5', '   9.5']);
+});

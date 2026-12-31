@@ -1,9 +1,11 @@
 import { usageByMeter } from './aggregate.js';
 
-export function table(headings, rows) {
+/** Aligned text table. Columns named in `right` are right-aligned, heading included. */
+export function table(headings, rows, { right = [] } = {}) {
   const all = [headings, ...rows].map((row) => row.map(String));
   const widths = headings.map((_, i) => Math.max(...all.map((row) => row[i].length)));
-  return all.map((row) => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()).join('\n');
+  const pad = headings.map((heading, i) => (right.includes(heading) ? (cell) => cell.padStart(widths[i]) : (cell) => cell.padEnd(widths[i])));
+  return all.map((row) => row.map((cell, i) => pad[i](cell)).join('  ').trimEnd()).join('\n');
 }
 
 /**
@@ -22,6 +24,7 @@ export const REPORTS = {
     return table(
       ['Meter', 'Site', 'From', 'To', 'kWh'],
       usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, formatKwh(u.used)]),
+      { right: ['kWh'] },
     );
   },
 };

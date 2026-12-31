@@ -1,4 +1,4 @@
-import { usageByMeter } from './aggregate.js';
+import { missingLatestMonth, spikingMeters, usageByMeter, usageByMonth, usageBySite } from './aggregate.js';
 
 export function table(headings, rows) {
   const all = [headings, ...rows].map((row) => row.map(String));
@@ -6,12 +6,49 @@ export function table(headings, rows) {
   return all.map((row) => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()).join('\n');
 }
 
-// Report name -> function taking the trusted readings and returning text.
+export function csv(headings, rows) {
+  const cell = (value) => (/[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : String(value));
+  return [headings, ...rows].map((row) => row.map(cell).join(',')).join('\n');
+}
+
+export const FORMATS = { table, csv };
+
+// Report name -> columns ([heading, field]) and a function taking the trusted
+// readings and returning one record per row. Every record has a `site`.
 export const REPORTS = {
-  usage(readings) {
-    return table(
-      ['Meter', 'Site', 'From', 'To', 'kWh'],
-      usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, u.used]),
-    );
+  usage: {
+    columns: [['Meter', 'meter'], ['Site', 'site'], ['From', 'from'], ['To', 'to'], ['kWh', 'used']],
+    records: usageByMeter,
+  },
+  sites: {
+    columns: [['Site', 'site'], ['kWh', 'used']],
+    records: usageBySite,
+  },
+  monthly: {
+    columns: [['Meter', 'meter'], ['Site', 'site'], ['Month', 'month'], ['kWh', 'used']],
+    records: usageByMonth,
+  },
+  missing: {
+    columns: [['Meter', 'meter'], ['Site', 'site'], ['Last read', 'lastRead']],
+    records: missingLatestMonth,
+  },
+  spikes: {
+    columns: [['Meter', 'meter'], ['Site', 'site'], ['Earlier kWh/day', 'earlier'], ['Latest kWh/day', 'latest']],
+    records: spikingMeters,
   },
 };
+
+/**
+ * Run a report over the trusted readings and render it in `format` (a key of
+ * FORMATS). `site` keeps only that site's rows; reports always see every
+ * reading, so file-wide facts (such as the latest month) don't change with it.
+ */
+export function runReport(name, readings, { site, month, format = 'table' } = {}) {
+  const { columns, records } = REPORTS[name];
+  return FORMATS[format](
+    columns.map(([heading]) => heading),
+    records(readings, month)
+      .filter((row) => site === undefined || row.site === site)
+      .map((row) => columns.map(([, field]) => row[field])),
+  );
+}

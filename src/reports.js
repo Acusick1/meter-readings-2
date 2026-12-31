@@ -1,4 +1,4 @@
-import { usageByMeter } from './aggregate.js';
+import { round, usageByMeter } from './aggregate.js';
 
 export function table(headings, rows) {
   const all = [headings, ...rows].map((row) => row.map(String));
@@ -13,5 +13,9 @@ export const REPORTS = {
       ['Meter', 'Site', 'From', 'To', 'kWh'],
       usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, u.used]),
     );
+  },
+  total(readings) {
+    const used = usageByMeter(readings).reduce((sum, u) => sum + u.used, 0);
+    return `Total kWh: ${round(used)}`;
   },
 };

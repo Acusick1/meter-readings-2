@@ -6,12 +6,17 @@ export function table(headings, rows) {
   return all.map((row) => row.map((cell, i) => cell.padEnd(widths[i])).join('  ').trimEnd()).join('\n');
 }
 
+/** kWh as printed in every report: always one decimal place, such as 12.3 or 12.0. */
+export function kwh(value) {
+  return (Math.round(value * 10) / 10).toFixed(1);
+}
+
 // Report name -> function taking the trusted readings and returning text.
 export const REPORTS = {
   usage(readings) {
     return table(
       ['Meter', 'Site', 'From', 'To', 'kWh'],
-      usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, u.used]),
+      usageByMeter(readings).map((u) => [u.meter, u.site, u.from, u.to, kwh(u.used)]),
     );
   },
 };

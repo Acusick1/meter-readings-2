@@ -11,7 +11,7 @@ export function usageByMeter(readings) {
         site: last.site,
         from: first.date,
         to: last.date,
-        used: round(last.reading - first.reading),
+        used: last.reading - first.reading,
       };
     })
     .sort((a, b) => a.meter.localeCompare(b.meter));

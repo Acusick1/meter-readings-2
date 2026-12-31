@@ -16,6 +16,9 @@ the one before it for the same meter is flagged and left out of the totals.
 
 Two different readings for one meter on the same day are both held back.
 
+Reports print kWh to one decimal place, such as `12.3` or `12.0`. Only the
+printed figure is rounded; the sums behind it use the exact readings.
+
 ## Tests
 
     npm test
